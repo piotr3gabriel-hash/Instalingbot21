@@ -1,0 +1,35 @@
+name: Uruchom bota 9-10
+
+on:
+  schedule:
+    - cron: "5 7 * * *"   # lato: 9:05 w Polsce
+    - cron: "5 8 * * *"   # zima: 9:05 w Polsce
+  workflow_dispatch:       # ręczne uruchomienie do testów
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Sprawdź godzinę w Polsce
+        id: czas
+        run: echo "godzina=$(TZ=Europe/Warsaw date +%H)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch' || steps.czas.outputs.godzina == '09'
+
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'workflow_dispatch' || steps.czas.outputs.godzina == '09'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Zainstaluj zależności
+        if: github.event_name == 'workflow_dispatch' || steps.czas.outputs.godzina == '09'
+        run: pip install -r requirements.txt
+
+      - name: Uruchom bota (maks. 50 minut)
+        if: github.event_name == 'workflow_dispatch' || steps.czas.outputs.godzina == '09'
+        run: timeout 50m python bot.py
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
